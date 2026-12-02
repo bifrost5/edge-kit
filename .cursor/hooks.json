@@ -18,6 +18,13 @@
         "failClosed": false,
         "timeout": 5
       }
+    ],
+    "beforeShellExecution": [
+      {
+        "command": "command -v cortex >/dev/null 2>&1 && cortex hook cursor beforeShellExecution || echo '{}'",
+        "failClosed": false,
+        "timeout": 5
+      }
     ]
   }
 }
