@@ -3,14 +3,20 @@
   "hooks": {
     "sessionStart": [
       {
-        "command": "command -v cortex >/dev/null 2>&1 && cortex hook cursor sessionStart || echo '{}'",
-        "timeout": 10
+        "command": "command -v cortex >/dev/null 2>&1 && cortex hook cursor sessionStart || echo '{}'"
       }
     ],
     "postToolUse": [
       {
-        "command": "command -v cortex >/dev/null 2>&1 && cortex hook cursor postToolUse || echo '{}'",
-        "timeout": 10
+        "command": "command -v cortex >/dev/null 2>&1 && cortex hook cursor postToolUse || echo '{}'"
+      }
+    ],
+    "preToolUse": [
+      {
+        "command": "command -v cortex >/dev/null 2>&1 && cortex hook cursor preToolUse || echo '{}'",
+        "matcher": "Write",
+        "failClosed": false,
+        "timeout": 5
       }
     ]
   }

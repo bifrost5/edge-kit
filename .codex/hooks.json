@@ -32,6 +32,18 @@
           }
         ]
       }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "apply_patch|Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "command -v cortex >/dev/null 2>&1 && cortex hook codex PreToolUse || echo '{}'",
+            "timeout": 5
+          }
+        ]
+      }
     ]
   }
 }

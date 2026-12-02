@@ -9,6 +9,18 @@
       {
         "command": "command -v cortex >/dev/null 2>&1 && cortex hook agy PreInvocation || echo '{}'"
       }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "write_file|edit_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "command -v cortex >/dev/null 2>&1 && cortex hook agy PreToolUse || echo '{}'",
+            "timeout": 5
+          }
+        ]
+      }
     ]
   }
 }

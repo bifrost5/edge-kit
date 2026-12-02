@@ -5,8 +5,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "command -v cortex >/dev/null 2>&1 && cortex hook claude SessionStart || echo '{}'",
-            "timeout": 10
+            "command": "command -v cortex >/dev/null 2>&1 && cortex hook claude SessionStart || echo '{}'"
           }
         ]
       }
@@ -16,8 +15,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "command -v cortex >/dev/null 2>&1 && cortex hook claude UserPromptSubmit || echo '{}'",
-            "timeout": 10
+            "command": "command -v cortex >/dev/null 2>&1 && cortex hook claude UserPromptSubmit || echo '{}'"
           }
         ]
       }
@@ -27,8 +25,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "command -v cortex >/dev/null 2>&1 && cortex hook claude PostToolUse || echo '{}'",
-            "timeout": 10
+            "command": "command -v cortex >/dev/null 2>&1 && cortex hook claude PostToolUse || echo '{}'"
           }
         ]
       }
@@ -38,8 +35,18 @@
         "hooks": [
           {
             "type": "command",
-            "command": "command -v cortex >/dev/null 2>&1 && cortex hook claude Stop || echo '{}'",
-            "timeout": 10
+            "command": "command -v cortex >/dev/null 2>&1 && cortex hook claude Stop || echo '{}'"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "command -v cortex >/dev/null 2>&1 && cortex hook claude PreToolUse || echo '{}'"
           }
         ]
       }
