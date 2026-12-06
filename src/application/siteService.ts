@@ -37,8 +37,9 @@ export type SitePorts = {
   probe?: SitePreexistProbe;
 };
 
+/** The docker network alias the route targets; independent of the public host. */
 function aliasFor(spec: SiteSpec): string {
-  return spec.host ?? deriveSiteNames(spec.owner, spec.name).defaultHost;
+  return deriveSiteNames(spec.owner, spec.name).defaultHost;
 }
 
 /** Idempotent create: container, alias target, route, then dist. Records what it made. */

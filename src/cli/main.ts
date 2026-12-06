@@ -15,6 +15,7 @@ import { accessTargetError } from '../adapters/cloudflareAccess.ts';
 import { checkRoutes } from '../application/targetCheck.ts';
 import { execFileSync } from 'node:child_process';
 import { EDGEKIT_CONTRACT, EDGEKIT_FEATURES } from '../domain/contract.ts';
+import { runSiteCli } from './site.ts';
 import { runEdgeAccess, runEdgeCa, runEdgeDns, runEdgeIngress } from './edgeCommands.ts';
 
 class RealClock implements Clock {
@@ -242,6 +243,11 @@ async function main() {
     }
     process.stdout.write(JSON.stringify({ ok: true }) + '\n');
     process.exit(0);
+  }
+
+  if (command === 'site') {
+    await runSiteCli(flags, positionals);
+    return;
   }
 
   if (command.startsWith('edge ')) {

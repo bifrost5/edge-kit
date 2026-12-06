@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process';
 import { cp, mkdir, readdir, rm, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
-import type { SiteContainerPort, SiteSpec } from '../domain/site.ts';
+import { deriveSiteNames, type SiteContainerPort, type SiteSpec } from '../domain/site.ts';
 
 export type CommandRunner = (cmd: string, args: string[]) => Promise<string>;
 
@@ -76,14 +76,14 @@ export class SiteContainerAdapter implements SiteContainerPort {
     return join(this.sitesDir, containerName, 'default.conf');
   }
 
-  private async exists(containerName: string): Promise<boolean> {
+  async exists(containerName: string): Promise<boolean> {
     const out = await this.run('docker', [
       'ps', '-a', '--filter', `name=^/${containerName}$`, '--format', '{{.Names}}',
     ]);
     return out.split('\n').some((l) => l.trim() === containerName);
   }
 
-  async ensureContainer(containerName: string, _spec: SiteSpec): Promise<void> {
+  async ensureContainer(containerName: string, spec: SiteSpec): Promise<void> {
     const network = this.network();
     if (await this.exists(containerName)) return;
 
@@ -94,6 +94,7 @@ export class SiteContainerAdapter implements SiteContainerPort {
       'run', '-d',
       '--name', containerName,
       '--network', network,
+      '--network-alias', deriveSiteNames(spec.owner, spec.name).defaultHost,
       '--restart', this.restart,
       '-v', `${this.confPath(containerName)}:/etc/nginx/conf.d/default.conf:ro`,
       '-v', `${this.htmlDir(containerName)}:/usr/share/nginx/html:ro`,
