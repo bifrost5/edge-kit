@@ -21,7 +21,7 @@ test('compose.yml traefik access log configuration and project integrity', async
     '--accesslog=true',
     '--accesslog.format=json',
     '--accesslog.filepath=/var/log/traefik/access.log',
-    '--accesslog.bufferingSize=100',
+    '--accesslog.bufferingSize=0', // write each line at once: a quiet edge must not hold or lose lines
   ];
 
   assert.ok(Array.isArray(traefik.command), 'traefik.command must be an array');
