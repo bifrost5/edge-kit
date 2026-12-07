@@ -1,0 +1,6 @@
+{
+  "ownerTargets": {
+    "acme": ["acme-blog"],
+    "globex": ["globex-app", "globex-api"]
+  }
+}

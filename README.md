@@ -21,6 +21,7 @@ edge-kit publishes HTTP routes through Traefik's file provider, optionally behin
 | `EDGEKIT_ENABLED` | `0` | Must be `1` for `register`, `unregister` and `reconcile`. Otherwise they exit 3. `list` always works |
 | `EDGEKIT_HTTP_PORT` | `18080` | Host port for Traefik's HTTP entrypoint, bound to `127.0.0.1` in `compose.yml` |
 | `EDGEKIT_LOG_DIR` | `<repo>/logs` | Root for Traefik access logs (`traefik/access.log`) used by log rotation |
+| `EDGEKIT_SITE_CREATE` | unset (off) | `1` enables `edgectl site create\|deploy\|remove`. Otherwise they exit 3 |
 | `EDGEKIT_ALIAS_TARGETS` | `0` | `1` allows allowlisted Docker network alias targets (`ownerTargets` in policy) and resolves them at reconcile |
 | `EDGEKIT_NETWORK` | `edgekit-net` | Docker network inspected to resolve alias targets when `EDGEKIT_ALIAS_TARGETS=1` |
 | `EDGEKIT_TARGET_PROBE` | unset | `1` enables `edgectl check`. Unset prints `check disabled (EDGEKIT_TARGET_PROBE not set)` and exits 0 |
@@ -78,6 +79,11 @@ All commands go through `bin/edgectl`, which runs the CLI under `flock`.
 | `list` | Prints all routes as JSON | no |
 | `reconcile` | Removes rendered files that have no matching route, and re-creates missing ones | yes |
 | `check [--json]` | GETs each route target and fails (exit 1) on the `X-Edgekit-Notfound: 1` header, no answer, or 5xx on every retry. Report only: never writes or removes routes. Needs `EDGEKIT_TARGET_PROBE=1`. `scripts/edgekit-check.timer` runs it every 5 minutes | no |
+| `site create --owner <o> --name <n> --dist <dir> [--host <h>] [--image <i>] [--restart <r>]` | Creates the site container and its route. Idempotent. `--image` defaults to `nginx:alpine`, `--restart` to `unless-stopped`. Needs `EDGEKIT_SITE_CREATE=1` | yes |
+| `site deploy --owner <o> --name <n> --dist <dir>` | Copies the dist into the site container. Needs `EDGEKIT_SITE_CREATE=1` | yes |
+| `site remove --owner <o> --name <n>` | Removes only what `site create` made. The dist directory is kept. Needs `EDGEKIT_SITE_CREATE=1` | yes |
+
+Create usage: `edgectl site create --owner <o> --name <n> --dist <dir> [--host <h>]`. Cloudflare ingress and access policy changes are out of scope for `site` commands; use `edge ingress` and `edge access` separately.
 
 ```bash
 bin/edgectl register --owner alice --name blog \

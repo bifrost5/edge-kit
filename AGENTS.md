@@ -62,6 +62,7 @@ Optional keys: `denyIps`, `publicOwners`. Built-in reserved owners (`apps`, `adm
 | `unregister <id>` | Removes a route and its rendered file. Idempotent | yes |
 | `list` | Prints routes as JSON | no |
 | `reconcile` | Removes orphan YAML files, re-creates missing ones | yes |
+| `site create --owner <o> --name <n> --dist <dir> [--host <h>]`, `site deploy`, `site remove` | Static site container plus route. `remove` keeps the dist dir. Cloudflare ingress and access policy changes are out of scope. Needs `EDGEKIT_SITE_CREATE=1`; off exits 3 | yes |
 
 Mutations with the switch off exit with code 3. `edgectl` refuses to run without `EDGEKIT_STATE_DIR`.
 
@@ -74,6 +75,7 @@ Mutations with the switch off exit with code 3. `edgectl` refuses to run without
 | `EDGEKIT_DYNAMIC_DIR` | none | Rendered Traefik YAML |
 | `EDGEKIT_POLICY` | none | Policy JSON path |
 | `EDGEKIT_ENABLED` | `0` | Master switch for register, unregister, reconcile |
+| `EDGEKIT_SITE_CREATE` | unset (off) | `1` enables `edgectl site create\|deploy\|remove`. Off exits with code 3. Rollback: unset the flag. Tested by `tests/cli/siteCreate.test.ts` |
 | `EDGEKIT_HTTP_PORT` | `18080` | Host port for Traefik's HTTP entrypoint (bound to 127.0.0.1) |
 | `EDGEKIT_LOG_DIR` | `<repo>/logs` | Root for Traefik access logs (`traefik/access.log`) |
 | `EDGEKIT_ROTATE_DAYS` | `5` | Minimum days between Traefik log rotations |
