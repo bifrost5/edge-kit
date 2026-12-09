@@ -119,6 +119,38 @@ test('edge access without CF_API_TOKEN exits 1 with a clear error and prints no 
   }
 });
 
+// Simplest option: extend this spawn-based CLI main coverage (already drives main.ts)
+// rather than a new file or a mocked adapter; CF_* must be set enough to evaluate --oauth.
+test('edge access --oauth without --apply does not throw ReferenceError for MANAGED_OAUTH_AGENT', async () => {
+  const tmpDir = await createTempDir('edgectl-edge-oauth-');
+  try {
+    const res = await runEdgectl(
+      [
+        'edge',
+        'access',
+        'example.invalid/path',
+        '--name',
+        't',
+        '--policy',
+        '{"decision":"allow","include":[{"email":{"email":"a@example.com"}}]}',
+        '--oauth',
+      ],
+      {
+        EDGEKIT_STATE_DIR: tmpDir,
+        EDGEKIT_DYNAMIC_DIR: undefined,
+        EDGEKIT_POLICY: undefined,
+        EDGEKIT_ENABLED: undefined,
+        CF_API_TOKEN: 'fake-test-token',
+        CF_ACCOUNT_ID: 'fake-account-id',
+      }
+    );
+    assert.doesNotMatch(res.stderr, /is not defined/);
+    assert.doesNotMatch(res.stderr, /MANAGED_OAUTH_AGENT is not defined/);
+  } finally {
+    await fs.rm(tmpDir, { recursive: true, force: true });
+  }
+});
+
 test('edge ingress requires a hostname: exits 2, no CF env needed', async () => {
   const tmpDir = await createTempDir('edgectl-edge-nohost-');
   try {
