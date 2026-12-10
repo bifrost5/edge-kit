@@ -16,7 +16,7 @@ import { checkRoutes } from '../application/targetCheck.ts';
 import { execFileSync } from 'node:child_process';
 import { EDGEKIT_CONTRACT, EDGEKIT_FEATURES } from '../domain/contract.ts';
 import { runSiteCli } from './site.ts';
-import { runEdgeAccess, runEdgeCa, runEdgeDns, runEdgeIngress } from './edgeCommands.ts';
+import { MANAGED_OAUTH_AGENT, runEdgeAccess, runEdgeCa, runEdgeDns, runEdgeIngress } from './edgeCommands.ts';
 
 class RealClock implements Clock {
   now(): number {
