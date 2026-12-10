@@ -1,6 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { runEdgeAccess, runEdgeDns, runEdgeIngress } from '../../src/cli/edgeCommands.ts';
+import {
+  MANAGED_OAUTH_AGENT,
+  runEdgeAccess,
+  runEdgeDns,
+  runEdgeIngress,
+} from '../../src/cli/edgeCommands.ts';
 import type {
   AccessPolicy,
   AccessPort,
@@ -154,4 +159,34 @@ test('edge access --apply calls ensure exactly once with dryRun=false', async ()
   assert.equal(result.applied, true);
   assert.equal(calls.length, 1);
   assert.equal(calls[0].dryRun, false);
+});
+
+test('edge access --oauth (no --apply) passes MANAGED_OAUTH_AGENT to the access port', async () => {
+  const seen: unknown[] = [];
+  const port: AccessPort = {
+    async list() {
+      return [];
+    },
+    async ensure(_hostname, _name, _policy, opts) {
+      seen.push(opts.oauth);
+      if (!opts.dryRun) {
+        throw new Error('mutation attempted: ensure called with dryRun=false');
+      }
+      return { changed: true, diff: '+ oauth dry-run' };
+    },
+    async remove() {
+      throw new Error('not used in this test');
+    },
+  };
+  const result = await runEdgeAccess(
+    port,
+    'app.example.com',
+    'app-access',
+    SAMPLE_POLICY,
+    false,
+    MANAGED_OAUTH_AGENT
+  );
+  assert.equal(result.applied, false);
+  assert.equal(seen.length, 1);
+  assert.equal(seen[0], MANAGED_OAUTH_AGENT);
 });

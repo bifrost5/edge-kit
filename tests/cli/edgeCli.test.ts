@@ -23,11 +23,15 @@ function runEdgectl(
   env: Record<string, string | undefined>
 ): Promise<RunResult> {
   return new Promise((resolve, reject) => {
+    // Simplest: strip CF_*/EDGEKIT_* from the host env so gate shells with real CF_* never hit Cloudflare.
+    const base = Object.fromEntries(
+      Object.entries(process.env).filter(([k]) => !k.startsWith('CF_') && !k.startsWith('EDGEKIT_'))
+    );
+    const merged: Record<string, string | undefined> = { ...base, ...env };
     const proc = spawn(EDGECTL_BIN, args, {
-      env: {
-        ...process.env,
-        ...env,
-      },
+      env: Object.fromEntries(
+        Object.entries(merged).filter((entry): entry is [string, string] => entry[1] !== undefined)
+      ),
     });
 
     let stdout = '';
@@ -173,6 +177,37 @@ test('edge commands do not require EDGEKIT_DYNAMIC_DIR or EDGEKIT_POLICY', async
     assert.equal(res.code, 1);
     assert.match(res.stderr, /CF_ACCOUNT_ID/);
     assert.doesNotMatch(res.stderr, /EDGEKIT_DYNAMIC_DIR|EDGEKIT_POLICY/);
+  } finally {
+    await fs.rm(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('edge access --oauth dry-run does not throw ReferenceError', async () => {
+  const tmpDir = await createTempDir('edgectl-edge-oauth-cli-');
+  try {
+    // CF_API_TOKEN + CF_ACCOUNT_ID required to reach the MANAGED_OAUTH_AGENT use site in main.ts.
+    const res = await runEdgectl(
+      [
+        'edge',
+        'access',
+        'example.invalid/path',
+        '--name',
+        't',
+        '--policy',
+        '{"decision":"allow","include":[{"email":{"email":"a@example.com"}}]}',
+        '--oauth',
+      ],
+      {
+        EDGEKIT_STATE_DIR: tmpDir,
+        EDGEKIT_DYNAMIC_DIR: undefined,
+        EDGEKIT_POLICY: undefined,
+        EDGEKIT_ENABLED: undefined,
+        CF_API_TOKEN: 'fake-test-token',
+        CF_ACCOUNT_ID: 'fake-account-id',
+      }
+    );
+    assert.doesNotMatch(res.stderr, /is not defined/);
+    assert.doesNotMatch(res.stderr, /MANAGED_OAUTH_AGENT is not defined/);
   } finally {
     await fs.rm(tmpDir, { recursive: true, force: true });
   }
