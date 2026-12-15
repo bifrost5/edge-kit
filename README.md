@@ -1,5 +1,9 @@
 # edge-kit
 
+Put your apps online from your own hardware, private by default. Open source under the MIT license.
+
+[More at bifrost5.com](https://bifrost5.com/edgekit/?utm_source=github&utm_medium=readme&utm_campaign=edgekit)
+
 ## Purpose
 
 edge-kit publishes HTTP routes through Traefik's file provider, optionally behind a Cloudflare tunnel. The CLI `bin/edgectl` registers, unregisters, lists and reconciles routes. Each route is rendered as a Traefik YAML file in `EDGEKIT_DYNAMIC_DIR`. Traefik serves them on `127.0.0.1:18080` by default. With the `tunnel` profile, the `cloudflared` service in `compose.yml` forwards public traffic to Traefik.
