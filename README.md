@@ -1,8 +1,6 @@
 # edge-kit
 
-Put your apps online from your own hardware, private by default. Open source under the MIT license.
-
-[More at bifrost5.com](https://bifrost5.com/edgekit/?utm_source=github&utm_medium=readme&utm_campaign=edgekit)
+EdgeKit puts your apps online from your own hardware, private by default, and Foundry has run on it since October 2026. Learn more at [bifrost5.com/edgekit](https://bifrost5.com/edgekit/?utm_source=github&utm_medium=readme&utm_campaign=edgekit).
 
 ## Purpose
 
