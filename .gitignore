@@ -9,4 +9,4 @@ node_modules/
 logs/
 .memory/
 .worktrees/
-BACKUPS/
+BACKUPS/.turbo
