@@ -1,5 +1,6 @@
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
+import * as os from 'node:os';
 import process from 'node:process';
 import { RouteManager } from '../application/routeManager.ts';
 import { FileRouteStore } from '../adapters/fileStore.ts';
@@ -15,6 +16,7 @@ import { accessTargetError } from '../adapters/cloudflareAccess.ts';
 import { checkRoutes } from '../application/targetCheck.ts';
 import { execFileSync } from 'node:child_process';
 import { EDGEKIT_CONTRACT, EDGEKIT_FEATURES } from '../domain/contract.ts';
+import { addPerson, removePerson, setRoute, type AccessAdminResult } from '../application/accessAdmin.ts';
 import { runSiteCli } from './site.ts';
 import { MANAGED_OAUTH_AGENT, runEdgeAccess, runEdgeCa, runEdgeDns, runEdgeIngress } from './edgeCommands.ts';
 
@@ -205,6 +207,33 @@ async function runEdgeCli(
   }
 }
 
+function runAccessCli(positionals: string[]): void {
+  const [sub, ...rest] = positionals;
+  const home = os.homedir();
+  const accessDir = process.env.EDGEKIT_ACCESS_DIR || path.join(home, '.local/share/edgekit/access');
+  const paths = {
+    accessFile: path.join(accessDir, 'access.json'),
+    backupDir: process.env.EDGEKIT_BACKUP_DIR || path.join(home, '.local/share/edgekit/BACKUPS'),
+  };
+  let result: AccessAdminResult;
+  if (sub === 'add-person' && rest[0]) {
+    result = addPerson(paths, rest[0], rest.slice(1));
+  } else if (sub === 'remove-person' && rest.length === 1) {
+    result = removePerson(paths, rest[0]);
+  } else if (sub === 'set-route' && rest[0]) {
+    result = setRoute(paths, rest[0], rest.slice(1));
+  } else {
+    process.stderr.write('usage: access add-person <email> [role...] | remove-person <email> | set-route <route-id> [email-or-role...]\n');
+    process.exit(2);
+  }
+  if (!result.ok) {
+    process.stderr.write(`${result.error}\n`);
+    process.exit(1);
+  }
+  process.stdout.write(JSON.stringify({ ok: true, changed: result.changed }) + '\n');
+  process.exit(0);
+}
+
 async function main() {
   const args = process.argv.slice(2);
   const { command, flags, positionals } = parseArgs(args);
@@ -243,6 +272,12 @@ async function main() {
     }
     process.stdout.write(JSON.stringify({ ok: true }) + '\n');
     process.exit(0);
+  }
+
+  if (command === 'access') {
+    // Independent of policy.json and the state dirs: a broken access file cannot break register.
+    runAccessCli(positionals);
+    return;
   }
 
   if (command === 'site') {
@@ -428,7 +463,7 @@ async function main() {
       }
 
       case 'reconcile': {
-        const res = await manager.reconcile();
+        const res = await manager.reconcile(flags['rerender'] === true ? { rerender: true } : undefined);
         process.stdout.write(JSON.stringify(res, null, 2) + '\n');
         process.exit(0);
         break;
