@@ -401,3 +401,60 @@ test('ids containing -- are escaped correctly in the redirect regex', async () =
     await fs.rm(tmpDir, { recursive: true, force: true });
   }
 });
+
+async function renderAcl(spec: RouteSpec, routeAcl: boolean): Promise<any> {
+  const tmpDir = await createTempDir('ek-renderer-acl-');
+  try {
+    await new TraefikFileRenderer(tmpDir, { routeAcl }).write(spec);
+    return parse(await fs.readFile(path.join(tmpDir, `${spec.id}.yml`), 'utf8'));
+  } finally {
+    await fs.rm(tmpDir, { recursive: true, force: true });
+  }
+}
+
+const aclBase: RouteSpec = {
+  id: 'bob--landing',
+  owner: 'bob',
+  host: 'sites.example.com',
+  pathPrefix: '/p/bob--landing/',
+  target: 'http://10.20.0.5:3000',
+  access: 'public',
+  stripPrefix: true,
+};
+
+test('route ACL on: public /p/ route gets route-acl before strip', async () => {
+  const doc = await renderAcl(aclBase, true);
+  assert.deepEqual(doc.http.routers['bob--landing'].middlewares, [
+    'edgekit-security@file',
+    'route-acl-bob--landing',
+    'strip-bob--landing',
+  ]);
+  assert.deepEqual(doc.http.middlewares['route-acl-bob--landing'], {
+    forwardAuth: {
+      address: 'http://access-verifier:9000/acl/bob--landing',
+      authRequestHeaders: ['Cf-Access-Jwt-Assertion'],
+      trustForwardHeader: false,
+    },
+  });
+  assert.deepEqual(doc.http.routers['bob--landing-bare'].middlewares, [
+    'edgekit-security@file',
+    'slash-bob--landing',
+  ]);
+});
+
+test('route ACL off: public route output has no route-acl', async () => {
+  const doc = await renderAcl(aclBase, false);
+  assert.equal(JSON.stringify(doc).includes('route-acl'), false);
+});
+
+test('route ACL on: private and site routes are unchanged', async () => {
+  const priv = await renderAcl({ ...aclBase, access: 'private' }, true);
+  assert.equal(JSON.stringify(priv).includes('route-acl'), false);
+  assert.deepEqual(priv.http.routers['bob--landing'].middlewares, [
+    'edgekit-security@file',
+    'strip-bob--landing',
+    'edgekit-access-jwt@file',
+  ]);
+  const site = await renderAcl({ ...aclBase, kind: 'site', host: 'blog.example.com', pathPrefix: '/' }, true);
+  assert.equal(JSON.stringify(site).includes('route-acl'), false);
+});
