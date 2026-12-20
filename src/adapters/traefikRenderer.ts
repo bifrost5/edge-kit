@@ -9,7 +9,7 @@ import { atomicWrite } from './fileStore.ts';
 const MANAGED_MARKER = '# managed-by: edgekit';
 const HOST_REGEX = /^[a-z0-9.-]+$/;
 
-export function isRouteAclEnabled(env: NodeJS.ProcessEnv): boolean {
+function isRouteAclEnabled(env: NodeJS.ProcessEnv): boolean {
   const v = (env['EDGEKIT_ROUTE_ACL'] ?? '').trim().toLowerCase();
   return v === '1' || v === 'true' || v === 'on' || v === 'yes';
 }
