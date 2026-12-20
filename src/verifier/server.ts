@@ -138,7 +138,7 @@ export async function verifyAccessJwt(token: string, opts: VerifyOptions): Promi
 }
 
 /** Same checks as verifyAccessJwt; returns the verified claims, or null when any check fails. */
-export async function verifyAccessJwtClaims(
+async function verifyAccessJwtClaims(
   token: string,
   opts: VerifyOptions
 ): Promise<Record<string, unknown> | null> {
@@ -210,7 +210,7 @@ export interface CreateVerifierServerOptions {
   routeAcl?: boolean;
 }
 
-export function isRouteAclFlagOn(env: NodeJS.ProcessEnv): boolean {
+function isRouteAclFlagOn(env: NodeJS.ProcessEnv): boolean {
   const v = (env['EDGEKIT_ROUTE_ACL'] ?? '').trim().toLowerCase();
   return v === '1' || v === 'true' || v === 'on' || v === 'yes';
 }
