@@ -9,11 +9,18 @@ import { atomicWrite } from './fileStore.ts';
 const MANAGED_MARKER = '# managed-by: edgekit';
 const HOST_REGEX = /^[a-z0-9.-]+$/;
 
+export function isRouteAclEnabled(env: NodeJS.ProcessEnv): boolean {
+  const v = (env['EDGEKIT_ROUTE_ACL'] ?? '').trim().toLowerCase();
+  return v === '1' || v === 'true' || v === 'on' || v === 'yes';
+}
+
 export class TraefikFileRenderer implements RouteRenderPort {
   private dynamicDir: string;
+  private routeAcl: boolean;
 
-  constructor(dynamicDir: string) {
+  constructor(dynamicDir: string, options: { routeAcl?: boolean } = {}) {
     this.dynamicDir = dynamicDir;
+    this.routeAcl = options.routeAcl ?? isRouteAclEnabled(process.env);
   }
 
   private validateSpec(spec: RouteSpec): void {
@@ -78,6 +85,13 @@ export class TraefikFileRenderer implements RouteRenderPort {
     // 2. strip-<id> (stripPrefix middleware only when spec.stripPrefix)
     // 3. edgekit-access-jwt@file when spec.access is 'private'
     const middlewares: string[] = ['edgekit-security@file'];
+
+    // Route ACL only for public /p/ routes (never site routes), placed before strip-<id>.
+    const withRouteAcl = this.routeAcl && !isSite && spec.access === 'public';
+    const routeAclId = `route-acl-${spec.id}`;
+    if (withRouteAcl) {
+      middlewares.push(routeAclId);
+    }
 
     if (spec.stripPrefix) {
       middlewares.push(`strip-${spec.id}`);
@@ -181,6 +195,16 @@ export class TraefikFileRenderer implements RouteRenderPort {
           },
         },
       };
+
+      if (withRouteAcl) {
+        httpObj.middlewares[routeAclId] = {
+          forwardAuth: {
+            address: `http://access-verifier:9000/acl/${spec.id}`,
+            authRequestHeaders: ['Cf-Access-Jwt-Assertion'],
+            trustForwardHeader: false,
+          },
+        };
+      }
 
       if (spec.stripPrefix) {
         httpObj.middlewares[`strip-${spec.id}`] = {
