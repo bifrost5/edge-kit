@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import * as crypto from 'node:crypto';
 import type { AddressInfo } from 'node:net';
@@ -123,4 +124,29 @@ test('private route: valid token with right aud and issuer returns 200', async (
     const res = await fetch(`${baseUrl}/verify`, { headers: { 'Cf-Access-Jwt-Assertion': token } });
     assert.equal(res.status, 200);
   });
+});
+
+function verifierServiceBlock(): string {
+  const compose = readFileSync(new URL('../../compose.yml', import.meta.url), 'utf8');
+  const match = /^ {2}access-verifier:\n((?: {4}.*\n|\s*\n)+)/m.exec(compose);
+  assert.ok(match, 'access-verifier service present in compose.yml');
+  return match[1];
+}
+
+test('compose: verifier gets EDGEKIT_ROUTE_ACL, off by default, and keeps CF vars', () => {
+  const block = verifierServiceBlock();
+  assert.match(block, /EDGEKIT_ROUTE_ACL: \$\{EDGEKIT_ROUTE_ACL:-0\}/);
+  assert.match(block, /CF_ACCESS_TEAM_DOMAIN:/);
+  assert.match(block, /CF_ACCESS_AUD:/);
+});
+
+test('compose: verifier mounts the access folder read-only at /app/access, not a file', () => {
+  const block = verifierServiceBlock();
+  const mounts = [...block.matchAll(/^ {6}- (\S+)$/gm)].map((m) => m[1]);
+  const access = mounts.filter((m) => m.includes('/app/access'));
+  assert.equal(access.length, 1);
+  assert.match(access[0], /^\$\{EDGEKIT_ACCESS_DIR[^}]*\}:\/app\/access:ro$/);
+  assert.ok(!access[0].includes('access.json'));
+  assert.ok(mounts.includes('./src:/app/src:ro'));
+  assert.ok(mounts.includes('./package.json:/app/package.json:ro'));
 });

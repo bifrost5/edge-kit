@@ -39,9 +39,13 @@ services:
     environment:
       CF_ACCESS_TEAM_DOMAIN: ${CF_ACCESS_TEAM_DOMAIN:-}
       CF_ACCESS_AUD: ${CF_ACCESS_AUD:-}
+      EDGEKIT_ROUTE_ACL: ${EDGEKIT_ROUTE_ACL:-0}
     volumes:
       - ./src:/app/src:ro
       - ./package.json:/app/package.json:ro
+      # Mount the folder, not the file: a single-file bind mount keeps the old
+      # inode after an atomic rename, so the verifier would never see an update.
+      - ${EDGEKIT_ACCESS_DIR:-./access}:/app/access:ro
     networks:
       - edgekit-net
     restart: unless-stopped
