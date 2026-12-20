@@ -33,6 +33,24 @@ export class TraefikFileRenderer implements RouteRenderPort {
   }
 
   async write(spec: RouteSpec): Promise<void> {
+    const targetPath = await this.checkTarget(spec);
+    await atomicWrite(targetPath, this.render(spec));
+  }
+
+  // Rewrites the file only when rendered content differs. Refuses unmanaged files.
+  async rewriteIfChanged(spec: RouteSpec): Promise<boolean> {
+    const targetPath = await this.checkTarget(spec);
+    const content = this.render(spec);
+    try {
+      if ((await fs.readFile(targetPath, 'utf8')) === content) return false;
+    } catch (err: unknown) {
+      if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw err;
+    }
+    await atomicWrite(targetPath, content);
+    return true;
+  }
+
+  private async checkTarget(spec: RouteSpec): Promise<string> {
     this.validateSpec(spec);
 
     const targetPath = path.join(this.dynamicDir, `${spec.id}.yml`);
@@ -48,7 +66,10 @@ export class TraefikFileRenderer implements RouteRenderPort {
         throw err;
       }
     }
+    return targetPath;
+  }
 
+  private render(spec: RouteSpec): string {
     const pathPrefix = spec.pathPrefix.replace(/\/+$/, '');
     const isSite = spec.kind === 'site';
 
@@ -182,8 +203,7 @@ export class TraefikFileRenderer implements RouteRenderPort {
       http: httpObj,
     };
 
-    const yamlContent = `${MANAGED_MARKER}\n` + stringify(doc);
-    await atomicWrite(targetPath, yamlContent);
+    return `${MANAGED_MARKER}\n` + stringify(doc);
   }
 
   async remove(id: string): Promise<boolean> {

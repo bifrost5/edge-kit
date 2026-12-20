@@ -10,6 +10,8 @@ export interface RouteStorePort {
 export interface RouteRenderPort {
   write(spec: RouteSpec): Promise<void> | void;
   remove(id: string): Promise<boolean> | boolean;
+  /** Rewrites only if rendered content differs; returns true when rewritten. Refuses unmanaged files. */
+  rewriteIfChanged?(spec: RouteSpec): Promise<boolean> | boolean;
   listIds(): Promise<string[]> | string[];
 }
 

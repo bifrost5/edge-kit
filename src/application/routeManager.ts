@@ -209,7 +209,7 @@ export class RouteManager {
     return removed;
   }
 
-  async reconcile(): Promise<{ written: string[]; removed: string[]; skipped?: { id: string; errors: string[] }[] }> {
+  async reconcile(opts?: { rerender?: boolean }): Promise<{ written: string[]; removed: string[]; rewritten?: string[]; skipped?: { id: string; errors: string[] }[] }> {
     const storeRoutes = await this.deps.store.list();
     const validStoreRouteMap = new Map<string, RouteSpec>();
     const skipped: { id: string; errors: string[] }[] = [];
@@ -239,6 +239,7 @@ export class RouteManager {
 
     const written: string[] = [];
     const removed: string[] = [];
+    const rewritten: string[] = [];
 
     // 1. Remove orphans: renderer ids not in the valid store routes
     for (const rid of rendererIds) {
@@ -253,13 +254,18 @@ export class RouteManager {
       if (!rendererIdSet.has(id)) {
         await this.deps.renderer.write(spec);
         written.push(id);
+      } else if (opts?.rerender && this.deps.renderer.rewriteIfChanged) {
+        if (await this.deps.renderer.rewriteIfChanged(spec)) rewritten.push(id);
       }
     }
 
-    const result: { written: string[]; removed: string[]; skipped?: { id: string; errors: string[] }[] } = {
+    const result: { written: string[]; removed: string[]; rewritten?: string[]; skipped?: { id: string; errors: string[] }[] } = {
       written,
       removed,
     };
+    if (opts?.rerender) {
+      result.rewritten = rewritten;
+    }
     if (skipped.length > 0) {
       result.skipped = skipped;
     }
