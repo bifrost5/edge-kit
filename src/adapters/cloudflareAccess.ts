@@ -70,7 +70,26 @@ export function appBody(hostname: string, name: string, policies: AccessPolicy[]
     policies: policies.map((p, i) => ({ name: `${name} policy ${i + 1}`, ...p })),
   };
   if (oauth !== undefined) body.oauth_configuration = oauth;
+  // Create only: let people already signed in through the Cloudflare One VPN in without a login page.
+  body.allow_authenticate_via_warp = true;
   return body;
+}
+
+/** Fields the server sets itself; never sent back on update. */
+const SERVER_SET_FIELDS = ['id', 'uid', 'aud', 'created_at', 'updated_at'];
+
+/**
+ * PUT replaces the whole app, so start from the live app (as listed) and put the managed fields on top.
+ * allow_authenticate_via_warp is whatever the live app has (absent stays absent).
+ * Simplest option: policies are always replaced, oauth only when the caller gave one.
+ */
+export function updateBody(live: AccessAppRaw, hostname: string, name: string, policies: AccessPolicy[], oauth?: unknown, appType: 'self_hosted' | 'ssh' = 'self_hosted') {
+  const body: Record<string, unknown> = { ...live };
+  for (const k of SERVER_SET_FIELDS) delete body[k];
+  if (Array.isArray(live.destinations)) delete body.self_hosted_domains;
+  const managed = appBody(hostname, name, policies, oauth, appType);
+  delete managed.allow_authenticate_via_warp;
+  return Object.assign(body, managed);
 }
 
 const ACCESS_PATH_RE = /^\/[a-zA-Z0-9._~/*-]*$/;
@@ -90,6 +109,8 @@ export class CloudflareAccessAdapter implements AccessPort {
   private readonly accountId: string;
   private readonly token: string;
   private readonly baseUrl: string;
+  /** Raw apps from the last list calls, by id, so an update can start from the live app (no extra request). */
+  private readonly rawById = new Map<string, AccessAppRaw>();
 
   constructor(params: {
     fetch: typeof fetch;
@@ -160,6 +181,7 @@ export class CloudflareAccessAdapter implements AccessPort {
     }
 
     const totalPages = Number((bodyObj.result_info as { total_pages?: number } | undefined)?.total_pages ?? 1);
+    for (const app of bodyObj.result) this.rawById.set(String(app.id), app);
     const apps = bodyObj.result.map((app) => ({
       id: String(app.id),
       name: String(app.name),
@@ -331,7 +353,7 @@ export class CloudflareAccessAdapter implements AccessPort {
         'Authorization': `Bearer ${this.token}`,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify(appBody(hostname, name, policies, oauth, appType)),
+      body: JSON.stringify(updateBody(this.rawById.get(appId) ?? ({ id: appId } as AccessAppRaw), hostname, name, policies, oauth, appType)),
     });
 
     if (!res.ok) {
