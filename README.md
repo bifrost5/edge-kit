@@ -108,6 +108,8 @@ The route ID is `<owner>--<name>`. For standard routes, the public path is `/p/<
 | `edge dns <hostname> --target <target> [--proxied true\|false] [--ttl <n>] [--apply]` | Ensures a CNAME record for `<hostname>` pointing at `<target>` | `CF_API_TOKEN`, `CF_ZONE_ID` |
 | `edge access <hostname> --name <name> --policy <json> [--apply]` | Ensures a Cloudflare Access app for `<hostname>` with the given policy | `CF_API_TOKEN`, `CF_ACCOUNT_ID` |
 
+A new Access app allows sign-in by VPN session (`allow_authenticate_via_warp: true`). An update keeps the settings of the live app that edgectl does not manage (session duration, tags, launcher and VPN settings and others).
+
 ```bash
 export CF_API_TOKEN=***            # never printed; required for all edge commands
 export CF_ACCOUNT_ID=acc_123
