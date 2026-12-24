@@ -83,7 +83,7 @@ const SERVER_SET_FIELDS = ['id', 'uid', 'aud', 'created_at', 'updated_at'];
  * allow_authenticate_via_warp is whatever the live app has (absent stays absent).
  * Simplest option: policies are always replaced, oauth only when the caller gave one.
  */
-export function updateBody(live: AccessAppRaw, hostname: string, name: string, policies: AccessPolicy[], oauth?: unknown, appType: 'self_hosted' | 'ssh' = 'self_hosted') {
+function updateBody(live: AccessAppRaw, hostname: string, name: string, policies: AccessPolicy[], oauth?: unknown, appType: 'self_hosted' | 'ssh' = 'self_hosted') {
   const body: Record<string, unknown> = { ...live };
   for (const k of SERVER_SET_FIELDS) delete body[k];
   if (Array.isArray(live.destinations)) delete body.self_hosted_domains;
